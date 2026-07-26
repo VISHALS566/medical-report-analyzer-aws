@@ -1,0 +1,11 @@
+Flask
+Werkzeug
+requests
+pandas
+numpy
+python-dotenv
+Pillow
+fpdf
+pinecone
+langchain-groq
+boto3

@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cognitive Medical AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #f8fafc;
+            --bg: #f3f4f6;
+            --card: #ffffff;
+            --muted: #64748b;
+            --border: #e6eefc;
+            --radius: 12px;
+        }
+
+        /* Dark mode variables */
+        body.dark {
+            --bg: #071024;
+            --card: #07172a;
+            --primary-color: #3b82f6;
+            --muted: #9fb0c9;
+            --border: #12324a;
+            color: #e6eefc;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            transition: background 0.25s ease, color 0.25s ease;
+            margin-bottom: 40px;
+        }
+
+        .hero-section {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            color: white;
+            padding: 3rem 0;
+            margin-bottom: 2rem;
+            border-radius: 0 0 20px 20px;
+            box-shadow: 0 8px 30px rgba(20, 40, 80, 0.15);
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: 0 6px 18px rgba(20, 40, 80, 0.04);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            border: 1px solid var(--border);
+        }
+
+        .card:hover { 
+            transform: translateY(-4px); 
+            box-shadow: 0 12px 30px rgba(20,40,80,0.08); 
+        }
+
+        .hospital-item {
+            border-left: 4px solid var(--primary-color);
+            background: var(--card);
+            margin-bottom: 12px;
+            padding: 14px;
+            border-radius: 10px;
+            cursor: pointer; 
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .hospital-item:hover {
+            background-color: rgba(59,130,246,0.04);
+            border-left-color: #0d6efd;
+        }
+
+        .nav-pills .nav-link {
+            border-radius: 10px;
+            color: var(--muted);
+            font-weight: 600;
+            padding: 10px 18px;
+        }
+
+        .nav-pills .nav-link.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .map-frame {
+            width: 100%;
+            height: 520px;
+            border: none;
+            border-radius: 12px;
+            background: #e9f2ff;
+            border: 1px solid var(--border);
+        }
+
+        .loader {
+            display: none;
+            width: 48px;
+            height: 48px;
+            border: 5px solid #FFF;
+            border-bottom-color: var(--primary-color);
+            border-radius: 50%;
+            animation: rotation 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        /* TRIAGE BOX */
+        #triage-box { display: none; transition: all 0.25s ease; border-radius: 12px; }
+        
+        .triage-red {
+            background-color: #fff3f3;
+            border: 1px solid rgba(239,68,68,0.18);
+            color: #7f1d1d;
+            box-shadow: 0 6px 24px rgba(239,68,68,0.06);
+            animation: triagePulse 1.6s infinite;
+        }
+
+        .triage-yellow {
+            background-color: #fffbeb;
+            border: 1px solid rgba(245,158,11,0.14);
+            color: #92400e;
+        }
+
+        .triage-green {
+            background-color: #ecfdf5;
+            border: 1px solid rgba(34,197,94,0.12);
+            color: #065f46;
+        }
+
+        @keyframes triagePulse {
+            0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.12); }
+            70% { box-shadow: 0 0 0 12px rgba(239,68,68,0); }
+            100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+        }
+
+        /* small UI extras */
+        .small-muted { color: var(--muted); font-size: 0.9rem; }
+        .badge-light-border { background: #f8fafc; border: 1px solid var(--border); color: var(--muted); }
+
+        /* dark mode toggle */
+        .dark-toggle {
+            position: fixed; right: 18px; top: 18px; z-index: 1100;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+            border-radius: 10px;
+        }
+
+        /* responsive tweaks */
+        @media (max-width: 767px) {
+            .map-frame { height: 380px; }
+            .hero-section { padding: 2rem 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="hero-section text-center">
+        <div class="container">
+            <h1 class="display-5 fw-bold"><i class="fa-solid fa-heart-pulse me-2"></i>Cognitive Medical AI</h1>
+            <p class="lead opacity-90">Powered by Pinecone RAG & Real-time Routing</p>
+        </div>
+    </div>
+
+    <div class="container pb-5">
+        
+        <ul class="nav nav-pills nav-fill mb-4" id="mainTab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="symptoms-tab" data-bs-toggle="pill" data-bs-target="#symptoms" type="button">
+                    <i class="fa-solid fa-stethoscope me-2"></i>Symptom Checker
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="hospitals-tab" data-bs-toggle="pill" data-bs-target="#hospitals" type="button">
+                    <i class="fa-solid fa-hospital-location me-2"></i>Find Hospitals
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="reports-tab" data-bs-toggle="pill" data-bs-target="#reports" type="button">
+                    <i class="fa-solid fa-file-medical me-2"></i>Analyze Reports
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                
+            </li>
+        </ul>
+
+        <div class="tab-content" id="mainTabContent">
+            
+            <div class="tab-pane fade show active" id="symptoms" role="tabpanel">
+                <div class="row justify-content-center">
+                    <div class="col-md-8">
+                        <div class="card p-4">
+                            <h4 class="mb-3">Describe your symptoms</h4>
+                            <div class="form-floating mb-3 position-relative">
+                                <textarea class="form-control" placeholder="Describe here" id="symptomInput" style="height: 120px"></textarea>
+                                <label>Ex: I have a severe headache...</label>
+    
+                                <button onclick="startDictation()" class="btn btn-light position-absolute bottom-0 end-0 m-2 rounded-circle shadow-sm" title="Speak">
+                                    <i class="fa-solid fa-microphone text-primary"></i>
+                                </button>
+                            </div>
+                            <button class="btn btn-primary w-100 py-2" onclick="predictDisease()">
+                                <i class="fa-solid fa-magnifying-glass me-2"></i>Analyze Symptoms
+                            </button>
+                            
+                            <div id="symptomLoader" class="text-center mt-3" style="display:none;">
+                                <div class="spinner-border text-primary" role="status"></div>
+                                <p class="text-muted mt-2">Consulting Medical Knowledge Graph...</p>
+                            </div>
+
+                            <div id="triage-box" class="alert mt-4 text-center rounded-3">
+                                <h4 id="triage-title" class="alert-heading fw-bold mb-1"></h4>
+                                <p id="triage-msg" class="mb-2"></p>
+                                <hr>
+                                <p class="mb-0 fw-bold"><i class="fa-solid fa-user-doctor me-2"></i><span id="triage-specialty"></span></p>
+                                <button class="btn btn-sm btn-dark mt-3" onclick="goToHospitalTab()">Find Specialized Hospitals</button>
+                            </div>
+
+                            <div id="ragResults" class="mt-4"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="hospitals" role="tabpanel">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <div class="card p-3 h-100">
+                            <h4><i class="fa-solid fa-location-dot me-2"></i>Locate</h4>
+                            <p class="text-muted small">Find nearest specialized care centers.</p>
+                            
+                            <div id="active-filter-msg" class="alert alert-info py-1 px-2 small mb-2" style="display:none;">
+                                Filtering for: <strong id="filter-name"></strong>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Your Location</label>
+                                <div class="input-group">
+                                    <input type="text" id="locationInput" class="form-control" placeholder="e.g. Adyar, Chennai">
+                                    <button class="btn btn-outline-secondary" type="button" onclick="useCurrentLocation()">
+                                        <i class="fa-solid fa-crosshairs"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <button class="btn btn-success w-100 mb-3" onclick="findHospitals()">
+                                Find Nearest Hospitals
+                            </button>
+
+                            <hr>
+                            <h5 class="mb-3">Nearby Centers</h5>
+                            <div id="hospitalList" style="max-height: 400px; overflow-y: auto;">
+                                <p class="text-muted text-center mt-4">Search to see results.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-8">
+                        <div class="card p-2">
+                            <iframe id="mapFrame" class="map-frame" title="Hospital Map"></iframe>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="reports" role="tabpanel">
+                <div class="row justify-content-center">
+                    <div class="col-md-10">
+                        <div class="card p-4">
+                            <div class="text-center mb-4">
+                                <i class="fa-solid fa-cloud-arrow-up fa-3x text-primary mb-3"></i>
+                                <h4>Upload Medical Report</h4>
+                                <p class="text-muted">Supports Images (JPG, PNG). AI will extract text and interpret values.</p>
+                            </div>
+
+                            <div class="input-group mb-3">
+                                <input type="file" class="form-control" id="reportFile" accept="image/*">
+                                <button class="btn btn-primary" type="button" onclick="analyzeReport()">Upload & Analyze</button>
+                            </div>
+
+                            <div id="analysisLoader" class="text-center my-4" style="display:none;">
+                                <div class="spinner-border text-info" role="status"></div>
+                                <p>Reading document & generating summary...</p>
+                            </div>
+
+                            <div id="analysisResult" class="mt-4" style="display:none;">
+                                <div class="alert alert-success d-flex justify-content-between align-items-center">
+                                    <span><strong>Analysis Complete!</strong></span>
+                                    <a id="downloadPdfBtn" href="#" class="btn btn-sm btn-outline-success">
+                                        <i class="fa-solid fa-file-pdf me-1"></i> Download PDF
+                                    </a>
+                                </div>
+                                <div class="bg-light p-3 rounded border">
+                                    <pre id="analysisText" style="white-space: pre-wrap; font-family: inherit;"></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            
+            </div>
+        </div>
+    </div>
+</div>
+
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // --- GLOBAL VARIABLES TO STORE STATE ---
+        let sessionData = {
+            userCoords: null,
+            hospitals: [],
+            currentSpecialty: null // Stores the recommended department
+        };
+        function startDictation() {
+    if (window.hasOwnProperty('webkitSpeechRecognition')) {
+        var recognition = new webkitSpeechRecognition();
+
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = "en-US";
+        
+        // Visual feedback
+        const btn = document.querySelector('.fa-microphone');
+        btn.classList.remove('text-primary');
+        btn.classList.add('text-danger', 'fa-beat'); // Turn red and beat
+
+        recognition.start();
+
+        recognition.onresult = function(e) {
+            document.getElementById('symptomInput').value += e.results[0][0].transcript + " ";
+            recognition.stop();
+            btn.classList.add('text-primary');
+            btn.classList.remove('text-danger', 'fa-beat');
+        };
+
+        recognition.onerror = function(e) {
+            recognition.stop();
+            btn.classList.add('text-primary');
+            btn.classList.remove('text-danger', 'fa-beat');
+            alert("Microphone error.");
+        };
+    } else {
+        alert("Voice input not supported in this browser. Try Chrome.");
+    }
+}
+
+        // --- 1. SYMPTOM CHECKER ---
+        async function predictDisease() {
+            const symptoms = document.getElementById('symptomInput').value;
+            if(!symptoms) return alert("Please enter symptoms.");
+
+            document.getElementById('symptomLoader').style.display = 'block';
+            document.getElementById('ragResults').innerHTML = '';
+            document.getElementById('triage-box').style.display = 'none'; // Hide previous
+
+            try {
+                const response = await fetch('/predict_disease', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({symptoms: symptoms})
+                });
+                const data = await response.json();
+                
+                document.getElementById('symptomLoader').style.display = 'none';
+
+                if(data.success) {
+                    // --- A. HANDLE TRIAGE (NEW) ---
+                    if (data.triage) {
+                        const t = data.triage;
+                        const box = document.getElementById('triage-box');
+                        
+                        // Set Content
+                        document.getElementById('triage-title').innerText = t.is_emergency ? "⚠️ URGENT ATTENTION NEEDED" : "Assessment Complete";
+                        document.getElementById('triage-msg').innerText = t.alert_msg;
+                        document.getElementById('triage-specialty').innerText = "Recommended Dept: " + t.specialty;
+
+                        // Save Specialty Globally
+                        sessionData.currentSpecialty = t.specialty;
+
+                        // Set Colors
+                        box.className = "alert mt-4 text-center rounded-3 "; // Reset
+                        if (t.color === "RED") box.classList.add("triage-red");
+                        else if (t.color === "YELLOW") box.classList.add("triage-yellow");
+                        else box.classList.add("triage-green");
+
+                        box.style.display = "block";
+                    }
+
+                    // --- B. HANDLE DISEASE CARDS ---
+                    if(data.predictions) {
+                        let html = '';
+                        data.predictions.forEach(pred => {
+                            html += `
+                            <div class="card mb-3 border-primary-subtle">
+                                <div class="card-body">
+                                    <h5 class="card-title text-primary">${pred.disease}</h5>
+                                    <p class="card-text text-secondary">${pred.description}</p>
+                                </div>
+                            </div>`;
+                        });
+                        document.getElementById('ragResults').innerHTML = html;
+                    } 
+                } else {
+                    document.getElementById('ragResults').innerHTML = `<div class="alert alert-warning">No clear diagnosis found. Please consult a doctor.</div>`;
+                }
+            } catch (e) {
+                console.error(e);
+                alert("Error connecting to AI.");
+            }
+        }
+
+        // Helper to switch tabs automatically
+        function goToHospitalTab() {
+            const tabEl = document.querySelector('#hospitals-tab');
+            const tab = new bootstrap.Tab(tabEl);
+            tab.show();
+            
+            // Show user we are filtering
+            if(sessionData.currentSpecialty) {
+                document.getElementById('active-filter-msg').style.display = 'block';
+                document.getElementById('filter-name').innerText = sessionData.currentSpecialty;
+            }
+        }
+
+        // --- 2. HOSPITAL FINDER ---
+        async function findHospitals(lat=null, lon=null) {
+            const locationText = document.getElementById('locationInput').value;
+            const payload = {};
+            
+            if(lat && lon) {
+                payload.Latitude = lat;
+                payload.Longitude = lon;
+            } else if (locationText) {
+                payload.location_text = locationText;
+            } else {
+                return alert("Please enter a location or use GPS.");
+            }
+
+            // --- PASS THE SPECIALTY FILTER (NEW) ---
+            if (sessionData.currentSpecialty) {
+                payload.specialty = sessionData.currentSpecialty;
+            }
+
+            // Show Loading Map
+            const mapFrame = document.getElementById('mapFrame');
+            mapFrame.srcdoc = `<body style="display:flex;justify-content:center;align-items:center;height:100%;font-family:sans-serif;color:#666;"><h3>⚙️ Finding ${sessionData.currentSpecialty || ''} Hospitals...</h3></body>`;
+
+            try {
+                const response = await fetch('/locate_hospitals', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+
+                if(data.success) {
+                    sessionData.userCoords = data.user_coords;
+                    sessionData.hospitals = data.nearest_hospitals;
+
+                    let listHtml = '';
+                    data.nearest_hospitals.forEach((h, index) => {
+                        // Badge for match type
+                        let badgeClass = h.match_type === "Best Match" ? "bg-success" : "bg-secondary";
+                        let matchBadge = `<span class="badge ${badgeClass} mb-1">${h.match_type || 'Near'}</span>`;
+
+                        listHtml += `
+                        <div class="hospital-item" onclick="selectHospital(${index})">
+                            <div class="d-flex justify-content-between">
+                                <h6 class="mb-1">${h.name}</h6>
+                                ${matchBadge}
+                            </div>
+                            <small class="text-muted d-block mb-2">${h.address}</small>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="badge bg-info text-dark"><i class="fa-solid fa-car me-1"></i>${h.time}</span>
+                                <span class="badge bg-light text-dark border">${h.dist} km</span>
+                            </div>
+                        </div>`;
+                    });
+                    document.getElementById('hospitalList').innerHTML = listHtml;
+                    mapFrame.srcdoc = data.map_html;
+                } else {
+                    alert(data.message || "Could not find hospitals.");
+                }
+            } catch (e) {
+                console.error(e);
+                alert("Error finding hospitals.");
+            }
+        }
+
+        async function selectHospital(index) {
+            if (!sessionData.userCoords) return;
+            const targetHospital = sessionData.hospitals[index];
+            const mapFrame = document.getElementById('mapFrame');
+            
+            try {
+                const response = await fetch('/update_map_route', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        user_coords: sessionData.userCoords,
+                        target_hospital: targetHospital,
+                        all_hospitals: sessionData.hospitals
+                    })
+                });
+                const data = await response.json();
+                if(data.success) {
+                    mapFrame.srcdoc = data.map_html; 
+                }
+            } catch (e) {
+                console.error("Routing error:", e);
+            }
+        }
+
+        function useCurrentLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const lat = position.coords.latitude;
+                        const lon = position.coords.longitude;
+                        document.getElementById('locationInput').value = "Current Location (GPS)";
+                        findHospitals(lat, lon);
+                    },
+                    (error) => {
+                        alert("Geolocation failed: " + error.message);
+                    }
+                );
+            } else {
+                alert("Geolocation is not supported by this browser.");
+            }
+        }
+
+        // --- 3. REPORT ANALYZER ---
+        async function analyzeReport() {
+            const fileInput = document.getElementById('reportFile');
+            if(fileInput.files.length === 0) return alert("Select a file first.");
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            document.getElementById('analysisLoader').style.display = 'block';
+            document.getElementById('analysisResult').style.display = 'none';
+
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                
+                document.getElementById('analysisLoader').style.display = 'none';
+
+                if(data.success) {
+                    document.getElementById('analysisResult').style.display = 'block';
+                    document.getElementById('analysisText').innerText = data.analysis;
+                    document.getElementById('downloadPdfBtn').href = data.pdf_url;
+                } else {
+                    alert("Analysis Failed: " + (data.error || "Unknown error"));
+                }
+            } catch (e) {
+                console.error(e);
+                alert("Server error during upload.");
+            }
+        }
+
+        // --- 4. CANCER SCREENING ---
+
+// Show image preview when file is selected
+document.getElementById('cancerFile').addEventListener('change', function(event) {
+    const file = event.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = document.getElementById('ctPreview');
+            img.src = e.target.result;
+            img.style.display = 'block';
+        }
+        reader.readAsDataURL(file);
+    }
+});
+
+async function analyzeCancer() {
+    const fileInput = document.getElementById('cancerFile');
+    if(fileInput.files.length === 0) return alert("Select a CT Scan image first.");
+
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+
+    // UI Updates
+    document.getElementById('cancerLoader').style.display = 'block';
+    document.getElementById('cancerResult').style.display = 'none';
+
+    try {
+        const response = await fetch('/predict_cancer', {
+            method: 'POST',
+            body: formData
+        });
+        const data = await response.json();
+        
+        document.getElementById('cancerLoader').style.display = 'none';
+
+        if(data.success) {
+            document.getElementById('cancerResult').style.display = 'block';
+            
+            const statusTitle = document.getElementById('cancerStatusTitle');
+            const classDisplay = document.getElementById('cancerClassDisplay');
+            const bar = document.getElementById('confidenceBar');
+            const advice = document.getElementById('cancerAdvice');
+
+            // Set Texts
+            classDisplay.innerText = data.class;
+            bar.style.width = data.confidence + "%";
+            bar.innerText = data.confidence + "% Confidence";
+            advice.innerText = data.advice;
+
+            // Coloring Logic
+            if(data.status === "CANCEROUS") {
+                statusTitle.innerText = "⚠️ CANCER DETECTED";
+                statusTitle.className = "card-title fw-bold text-danger";
+                classDisplay.className = "display-6 fw-bold my-3 text-danger";
+                bar.className = "progress-bar bg-danger";
+                bar.classList.add("progress-bar-striped", "progress-bar-animated");
+            } else {
+                statusTitle.innerText = "✅ NORMAL";
+                statusTitle.className = "card-title fw-bold text-success";
+                classDisplay.className = "display-6 fw-bold my-3 text-success";
+                bar.className = "progress-bar bg-success";
+            }
+        } else {
+            alert("Analysis Failed: " + (data.error || "Unknown error"));
+        }
+    } catch (e) {
+        console.error(e);
+        alert("Server error during analysis.");
+        document.getElementById('cancerLoader').style.display = 'none';
+    }
+}
+    </script>
+</body>
+</html>
